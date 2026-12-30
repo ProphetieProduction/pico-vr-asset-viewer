@@ -1,12 +1,12 @@
-# PICO VR Asset Viewer
+# Asset Report
 
-PICO VR Asset Viewer is a standalone Unity 6 tool for inspecting 3D models at true 1:1 scale in VR on PICO headsets. It is a work in progress from Prophétie Production, built for the PICO Space Program Unity track.
+Asset Report is a standalone Unity 6 tool for inspecting 3D models at true 1:1 scale in VR on PICO headsets. It is a work in progress from Prophétie Production, built for the PICO Space Program Unity track.
 
 The project is separate from any game. It opens a small studio, places a model on a pedestal, and lets you turn it, grab it with one or two hands, and read its real-world size.
 
 ## What it does
 
-- Shows a model on an inspection pedestal and spins it on a turntable. The right thumbstick changes yaw speed, and the turntable can be paused or reset.
+- Shows a model on an inspection pedestal and spins it on a turntable. The right thumbstick changes yaw speed. Grabbing the model pauses the spin, and the **Reset Turntable** HUD button restores the starting yaw and seats the model on the pedestal again. There is no separate pause button.
 - Lets you grab the model with one hand, or with two hands to rotate it around the midpoint and scale it by changing the distance between the controllers. Scale snaps to exact 1:1 meter scale, with a short haptic tick.
 - Offers scale presets of 0.1x, 0.25x, 0.5x, 1.0x, and 2.0x.
 - Draws a world-space bounding wireframe and an English readout of width, height, and depth in meters and centimeters, plus triangle, vertex, and submesh counts.
@@ -44,6 +44,8 @@ The scripting define `ENABLE_PICO_XR_SDK` is supplied by `Unity/Assets/csc.rsp` 
 
 The menu creates the XR Origin, pedestal, lighting rig, bounds wireframe, and world-space HUD. It does not rely on preassigned scene GUIDs.
 
+Until a catalog file is loaded, the pedestal shows a 0.25 m sample cube. Loading a catalog file hides the sample, so the readout measures only that model.
+
 ## Controls
 
 | Input | Action |
@@ -52,7 +54,7 @@ The menu creates the XR Origin, pedestal, lighting rig, bounds wireframe, and wo
 | One-hand grab | Move and rotate the model |
 | Two-hand grab | Rotate around the midpoint and scale by hand distance |
 | Left thumbstick | Orbit the key light |
-| HUD buttons | Scale presets, true scale, lighting, passthrough, wireframe, previous/next asset, reset turntable |
+| HUD buttons | Previous Scale, Next Scale, True Scale 1:1, Lighting, Passthrough, Wireframe, Previous Asset, Next Asset, Reset Turntable |
 
 ## Architecture
 

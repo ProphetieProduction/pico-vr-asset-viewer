@@ -301,7 +301,7 @@ namespace Prophetie.AssetViewer.Editor
 
             ViewerHudController hud = canvasObject.AddComponent<ViewerHudController>();
 
-            Text title = CreateLabel(canvasObject.transform, "Title", "PICO VR Asset Viewer", new Vector2(0f, 170f), 32);
+            Text title = CreateLabel(canvasObject.transform, "Title", "Asset Report", new Vector2(0f, 170f), 32);
             Text status = CreateLabel(canvasObject.transform, "Status", "Catalog idle", new Vector2(0f, 125f), 20);
             Text scale = CreateLabel(canvasObject.transform, "Scale", "Scale 1x", new Vector2(0f, 85f), 22);
             Text lightingLabel = CreateLabel(canvasObject.transform, "Lighting", "Neutral Studio", new Vector2(0f, 50f), 22);

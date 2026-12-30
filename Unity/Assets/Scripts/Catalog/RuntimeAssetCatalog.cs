@@ -130,6 +130,10 @@ namespace Prophetie.AssetViewer
                 Destroy(currentInstance);
 
             Transform parent = contentRoot != null ? contentRoot : transform;
+            Transform sample = parent.Find("Sample Meter Cube");
+            if (sample != null)
+                sample.gameObject.SetActive(false);
+
             currentInstance = new GameObject(name);
             currentInstance.transform.SetParent(parent, false);
             currentInstance.transform.localPosition = Vector3.zero;
