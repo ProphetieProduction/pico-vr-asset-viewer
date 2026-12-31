@@ -24,6 +24,8 @@ namespace Prophetie.AssetViewer
         readonly List<string> files = new List<string>();
         int index = -1;
         GameObject currentInstance;
+        readonly List<Mesh> currentMeshes = new List<Mesh>();
+        readonly List<Material> currentMaterials = new List<Material>();
         bool loading;
         string status = "Catalog idle";
 
@@ -124,10 +126,41 @@ namespace Prophetie.AssetViewer
             }
         }
 
-        void Present(LoadedModel model, string name)
+        void OnDestroy()
+        {
+            ReleaseCurrentModel();
+        }
+
+        // Destroying a GameObject does not destroy the meshes and materials
+        // created at runtime for it. Only resources tracked by Present are released.
+        void ReleaseCurrentModel()
         {
             if (currentInstance != null)
+            {
+                // Destruction is deferred; hide the old model before the next one
+                // is grounded so its renderers do not affect the combined bounds.
+                currentInstance.SetActive(false);
                 Destroy(currentInstance);
+            }
+            currentInstance = null;
+
+            for (int i = 0; i < currentMeshes.Count; i++)
+            {
+                if (currentMeshes[i] != null)
+                    Destroy(currentMeshes[i]);
+            }
+            for (int i = 0; i < currentMaterials.Count; i++)
+            {
+                if (currentMaterials[i] != null)
+                    Destroy(currentMaterials[i]);
+            }
+            currentMeshes.Clear();
+            currentMaterials.Clear();
+        }
+
+        void Present(LoadedModel model, string name)
+        {
+            ReleaseCurrentModel();
 
             Transform parent = contentRoot != null ? contentRoot : transform;
             Transform sample = parent.Find("Sample Meter Cube");
@@ -148,7 +181,10 @@ namespace Prophetie.AssetViewer
                 MeshFilter filter = child.AddComponent<MeshFilter>();
                 MeshRenderer renderer = child.AddComponent<MeshRenderer>();
                 filter.sharedMesh = part.mesh;
-                renderer.sharedMaterial = CreateFallbackMaterial(part.color);
+                currentMeshes.Add(part.mesh);
+                Material material = CreateFallbackMaterial(part.color);
+                currentMaterials.Add(material);
+                renderer.sharedMaterial = material;
             }
 
             if (turntable != null)
