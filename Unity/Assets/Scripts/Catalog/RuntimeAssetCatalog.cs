@@ -190,7 +190,7 @@ namespace Prophetie.AssetViewer
             if (turntable != null)
                 turntable.GroundContentOnPedestal();
             if (ruler != null)
-                ruler.SetInspectedRoot(parent);
+                ruler.SetInspectedRoot(parent, model.originalPivot);
         }
 
         static Material CreateFallbackMaterial(Color color)
@@ -221,6 +221,7 @@ namespace Prophetie.AssetViewer
         sealed class LoadedModel
         {
             public readonly List<LoadedPart> parts = new List<LoadedPart>();
+            public Vector3 originalPivot;
         }
 
         sealed class LoadedPart
@@ -578,6 +579,8 @@ namespace Prophetie.AssetViewer
                 return;
 
             Vector3 center = new Vector3(bounds.center.x, bounds.min.y, bounds.center.z);
+            // Keep the source origin available for the pivot readout.
+            model.originalPivot = -center;
             for (int i = 0; i < model.parts.Count; i++)
             {
                 Mesh mesh = model.parts[i].mesh;

@@ -4,7 +4,7 @@ namespace Prophetie.AssetViewer
 {
     /// <summary>
     /// Measures the inspected asset in world space and draws a metric bounding
-    /// wireframe with an English readout of size and mesh complexity.
+    /// wireframe with an English readout of size, pivot offset and mesh complexity.
     /// </summary>
     public sealed class ScaleRulerOverlay : MonoBehaviour
     {
@@ -15,6 +15,10 @@ namespace Prophetie.AssetViewer
 
         bool visible = true;
         MeshStats stats;
+        // The catalog moves loaded vertices to the bounds' bottom-center.
+        // This records where the original pivot lies in the inspected root.
+        Vector3 originalPivot = Vector3.zero;
+        LineRenderer pivotMarker;
 
         public struct MeshStats
         {
@@ -38,7 +42,13 @@ namespace Prophetie.AssetViewer
 
         public void SetInspectedRoot(Transform root)
         {
+            SetInspectedRoot(root, Vector3.zero);
+        }
+
+        public void SetInspectedRoot(Transform root, Vector3 pivot)
+        {
             inspectedRoot = root;
+            originalPivot = pivot;
         }
 
         public void SetVisible(bool value)
@@ -52,6 +62,10 @@ namespace Prophetie.AssetViewer
                         edges[i].enabled = visible;
                 }
             }
+            // Showing the wireframe restores the marker on the next LateUpdate,
+            // only if a mesh is loaded.
+            if (!visible && pivotMarker != null)
+                pivotMarker.enabled = false;
             if (readout != null)
                 readout.gameObject.SetActive(visible);
         }
@@ -68,6 +82,8 @@ namespace Prophetie.AssetViewer
             if (!TurntableRig.TryGetCombinedBounds(inspectedRoot, out Bounds bounds))
             {
                 stats = default;
+                if (pivotMarker != null)
+                    pivotMarker.enabled = false;
                 if (readout != null)
                     readout.text = "No mesh loaded";
                 return;
@@ -115,12 +131,59 @@ namespace Prophetie.AssetViewer
                 line.SetPosition(1, c[pairs[i, 1]]);
             }
 
+            DrawPivotMarker(bounds);
+
             if (readout != null)
             {
                 readout.transform.position = new Vector3(bounds.center.x, bounds.max.y + 0.06f, bounds.min.z);
                 if (Camera.main != null)
                     readout.transform.rotation = Quaternion.LookRotation(readout.transform.position - Camera.main.transform.position);
             }
+        }
+
+        void DrawPivotMarker(Bounds bounds)
+        {
+            if (pivotMarker == null)
+            {
+                LineRenderer source = null;
+                for (int i = 0; i < edges.Length; i++)
+                {
+                    if (edges[i] != null)
+                    {
+                        source = edges[i];
+                        break;
+                    }
+                }
+                if (source == null)
+                    return;
+
+                GameObject marker = new GameObject("Pivot Marker");
+                marker.transform.SetParent(transform, false);
+                marker.layer = source.gameObject.layer;
+                pivotMarker = marker.AddComponent<LineRenderer>();
+                pivotMarker.sharedMaterial = source.sharedMaterial;
+                pivotMarker.useWorldSpace = true;
+                pivotMarker.positionCount = 8;
+                pivotMarker.shadowCastingMode = source.shadowCastingMode;
+                pivotMarker.startColor = Color.magenta;
+                pivotMarker.endColor = Color.magenta;
+                ApplyPivotMarkerWidth();
+            }
+
+            Vector3 pivot = inspectedRoot.TransformPoint(originalPivot);
+            float length = Mathf.Clamp(bounds.size.magnitude * 0.05f, 0.015f, 0.06f);
+            Vector3 x = inspectedRoot.right * length;
+            Vector3 y = inspectedRoot.up * length;
+            Vector3 z = inspectedRoot.forward * length;
+            pivotMarker.SetPosition(0, pivot - x);
+            pivotMarker.SetPosition(1, pivot + x);
+            pivotMarker.SetPosition(2, pivot);
+            pivotMarker.SetPosition(3, pivot - y);
+            pivotMarker.SetPosition(4, pivot + y);
+            pivotMarker.SetPosition(5, pivot);
+            pivotMarker.SetPosition(6, pivot - z);
+            pivotMarker.SetPosition(7, pivot + z);
+            pivotMarker.enabled = visible;
         }
 
         void UpdateReadout()
@@ -134,6 +197,68 @@ namespace Prophetie.AssetViewer
                 "H " + FormatLength(size.y) + "\n" +
                 "D " + FormatLength(size.z) + "\n" +
                 "Tris " + stats.triangles + "   Verts " + stats.vertices + "   Submeshes " + stats.submeshes;
+
+            if (TryGetModelBounds(inspectedRoot, out Bounds modelBounds))
+            {
+                Vector3 bottom = new Vector3(modelBounds.center.x, modelBounds.min.y, modelBounds.center.z);
+                readout.text +=
+                    "\nPivot to bottom (1:1)   " + FormatOffset(bottom - originalPivot) +
+                    "\nPivot to center (1:1)   " + FormatOffset(modelBounds.center - originalPivot);
+            }
+        }
+
+        /// <summary>
+        /// Inspected root coordinates are authored meters at 1:1. Building the
+        /// bounds there keeps the pivot offset independent of user scale and rotation.
+        /// </summary>
+        static bool TryGetModelBounds(Transform root, out Bounds result)
+        {
+            result = new Bounds();
+            bool any = false;
+            Renderer[] renderers = root.GetComponentsInChildren<Renderer>();
+            for (int i = 0; i < renderers.Length; i++)
+            {
+                Renderer renderer = renderers[i];
+                if (renderer == null || !renderer.enabled || renderer is LineRenderer)
+                    continue;
+
+                MeshFilter filter = renderer is SkinnedMeshRenderer ? null : renderer.GetComponent<MeshFilter>();
+                bool useMesh = filter != null && filter.sharedMesh != null;
+                Bounds source = useMesh ? filter.sharedMesh.bounds : renderer.bounds;
+                Vector3 min = source.min;
+                Vector3 max = source.max;
+                for (int corner = 0; corner < 8; corner++)
+                {
+                    Vector3 point = new Vector3(
+                        (corner & 1) == 0 ? min.x : max.x,
+                        (corner & 2) == 0 ? min.y : max.y,
+                        (corner & 4) == 0 ? min.z : max.z);
+                    if (useMesh)
+                        point = renderer.transform.TransformPoint(point);
+                    point = root.InverseTransformPoint(point);
+                    if (!any)
+                    {
+                        result = new Bounds(point, Vector3.zero);
+                        any = true;
+                    }
+                    else
+                        result.Encapsulate(point);
+                }
+            }
+            return any;
+        }
+
+        static string FormatOffset(Vector3 offset)
+        {
+            return "X " + FormatAxis(offset.x) + "   Y " + FormatAxis(offset.y) +
+                "   Z " + FormatAxis(offset.z) + " m";
+        }
+
+        static string FormatAxis(float meters)
+        {
+            if (Mathf.Abs(meters) < 0.0005f)
+                meters = 0f;
+            return meters.ToString("0.000");
         }
 
         public static string FormatLength(float meters)
@@ -182,6 +307,16 @@ namespace Prophetie.AssetViewer
                 edges[i].startColor = color;
                 edges[i].endColor = color;
             }
+            ApplyPivotMarkerWidth();
+        }
+
+        void ApplyPivotMarkerWidth()
+        {
+            if (pivotMarker == null)
+                return;
+            float width = config != null ? config.wireframeWidthMeters : 0.004f;
+            pivotMarker.startWidth = width;
+            pivotMarker.endWidth = width;
         }
     }
 }

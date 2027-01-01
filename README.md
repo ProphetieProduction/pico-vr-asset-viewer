@@ -9,7 +9,7 @@ The project is separate from any game. It opens a small studio, places a model o
 - Shows a model on an inspection pedestal and spins it on a turntable. The right thumbstick changes yaw speed. Grabbing the model pauses the spin, and the **Reset Turntable** HUD button restores the starting yaw and seats the model on the pedestal again. There is no separate pause button.
 - Lets you grab the model with one hand, or with two hands to rotate it around the midpoint and scale it by changing the distance between the controllers. Scale snaps to exact 1:1 meter scale, with a short haptic tick.
 - Offers scale presets of 0.1x, 0.25x, 0.5x, 1.0x, and 2.0x.
-- Draws a world-space bounding wireframe and an English readout of width, height, and depth in meters and centimeters, plus triangle, vertex, and submesh counts.
+- Draws a world-space bounding wireframe and an English readout of width, height, and depth in meters and centimeters, plus triangle, vertex, and submesh counts. The readout also shows the offset, at true 1:1 scale and along the model's axes, from the model's original pivot to the bottom-center and to the center of its bounds. A magenta cross marks the original pivot.
 - Switches between an opaque studio cyclorama and passthrough, using the PICO XR video see-through flag when the PICO XR SDK is present.
 - Provides three lighting presets: Neutral Studio, Dramatic Rim, and Low-Light Inspection. The left thumbstick orbits the key light.
 - Loads local `.obj` and `.glb` files from the app catalog folder and cycles to the previous or next file.
