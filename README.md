@@ -87,6 +87,10 @@ Until a catalog file is loaded, the pedestal shows a 0.25 m sample cube. Loading
         └── ProjectVersion.txt
 ```
 
+## From the same studio
+
+Asset Report is a standalone tool. It came out of building [Station Invaders](https://github.com/ProphetieProduction/station-invaders), a VR game for PICO where you play a 6 cm gelatinous critter loose on a space station. At that size, a prop that is off by a few centimeters stops being a prop and becomes a wall, which is why this viewer checks models at true 1:1 scale.
+
 ## License
 
 MIT License. Copyright (c) 2026 Steve Martineau / Prophétie Production.
